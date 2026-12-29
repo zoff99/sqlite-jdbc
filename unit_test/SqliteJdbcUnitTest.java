@@ -42,6 +42,7 @@ public class SqliteJdbcUnitTest
         TestTransactions.run();
         TestBoundaryValues.run();
         TestWalMode.run();
+        TestInvalidOperations.run();
 
         // Print final summary
         System.out.println("\n========================================");
