@@ -37,6 +37,7 @@ public class SqliteJdbcUnitTest
         TestWrongPassword.run();
         TestRekey.run();
         TestPreparedStatement.run();
+        TestBlob.run();
 
         // Print final summary
         System.out.println("\n========================================");
