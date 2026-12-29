@@ -35,6 +35,7 @@ public class SqliteJdbcUnitTest
         TestCipherVersion.run();
         TestEncryptedFile.run();
         TestWrongPassword.run();
+        TestRekey.run();
 
         // Print final summary
         System.out.println("\n========================================");
