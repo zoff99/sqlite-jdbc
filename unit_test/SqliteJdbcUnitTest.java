@@ -32,6 +32,7 @@ public class SqliteJdbcUnitTest
         // Run all test suites
         // =============================================
         TestBasicCrud.run();
+        TestCipherVersion.run();
 
         // Print final summary
         System.out.println("\n========================================");
