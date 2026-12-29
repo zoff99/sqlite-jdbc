@@ -39,6 +39,7 @@ public class SqliteJdbcUnitTest
         TestPreparedStatement.run();
         TestBlob.run();
         TestSpecialCharacters.run();
+        TestTransactions.run();
 
         // Print final summary
         System.out.println("\n========================================");
