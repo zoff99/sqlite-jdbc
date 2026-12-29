@@ -38,6 +38,7 @@ public class SqliteJdbcUnitTest
         TestRekey.run();
         TestPreparedStatement.run();
         TestBlob.run();
+        TestSpecialCharacters.run();
 
         // Print final summary
         System.out.println("\n========================================");
