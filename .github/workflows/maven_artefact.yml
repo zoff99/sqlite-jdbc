@@ -107,6 +107,13 @@ jobs:
         cd ./example_linux/
         ./do_run.sh
 
+    # Must stay before the upload steps: a jar that fails here, for example
+    # because its library has no SQLCipher, is not published.
+    - name: run unit tests
+      run: |
+        cd ./unit_test/
+        make
+
     - name: Rename artifact for nightly upload
       run: |
         cp -av ./example_linux/sqlite-jdbc-sqlcipher-*.jar ./
