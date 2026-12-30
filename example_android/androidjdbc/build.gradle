@@ -11,8 +11,8 @@ android {
         targetSdk 33
         multiDexEnabled true
 
-        versionCode 10033
-        versionName "1.0.33"
+        versionCode 10034
+        versionName "1.0.34"
 
 
         // testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
