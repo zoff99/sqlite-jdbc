@@ -1,0 +1,100 @@
+name: unit test
+on:
+  push:
+    paths-ignore:
+     - 'README.md'
+  pull_request:
+    paths-ignore:
+     - 'README.md'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: dummy
+        default: dummy
+
+permissions:
+  contents: read
+
+jobs:
+
+  # Build the desktop jar once. It contains the native libraries that are
+  # checked in under src/main/resources/ for all desktop platforms.
+  build-jar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: build jar
+        run: |
+          cd example_linux/
+          ./do_compile.sh
+
+      - name: save jar for the test jobs
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-jar
+          path: example_linux/sqlite-jdbc-sqlcipher-*.jar
+          if-no-files-found: error
+          retention-days: 1
+
+  # Run the unit tests with that same jar on every desktop platform.
+  unit-test:
+    needs: build-jar
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      # show the result of every platform, even if one of them fails
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-24.04
+          - name: linux-arm64
+            os: ubuntu-22.04-arm
+          - name: macos64
+            os: macos-15-intel
+          - name: macos-15arm
+            os: macos-15
+          - name: windows
+            os: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: get jar
+        uses: actions/download-artifact@v8
+        with:
+          name: unit-test-jar
+          path: example_linux/
+
+      - name: java-version
+        shell: bash
+        run: java -version
+
+      - name: run unit tests
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          cd unit_test/
+          make
+
+      # Java on Windows separates class path entries with ";" and not with
+      # ":" like the Makefile does, so the two commands are written out here.
+      - name: run unit tests (windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cd unit_test/
+          jar=$(ls ../example_linux/sqlite-jdbc-sqlcipher-*.jar)
+          echo "Using driver jar: $jar"
+          javac -encoding UTF-8 -cp "$jar;." SqliteJdbcUnitTest.java Test*.java
+          java -cp ".;$jar" SqliteJdbcUnitTest
