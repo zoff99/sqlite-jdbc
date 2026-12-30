@@ -46,6 +46,7 @@ public abstract class JDBC3Statement extends CoreStatement {
                 () -> {
                     SQLExtension ext = ExtendedCommand.parse(sql);
                     if (ext != null) {
+                        checkExtendedCommandAllowed(ext);
                         ext.execute(conn.getDatabase());
 
                         return false;
@@ -61,6 +62,16 @@ public abstract class JDBC3Statement extends CoreStatement {
                         return result;
                     }
                 });
+    }
+
+    /**
+     * Restore copies pages with the SQLite backup API, which does not honour PRAGMA query_only, so
+     * a read-only connection has to refuse it before it reaches the database.
+     */
+    private void checkExtendedCommandAllowed(SQLExtension ext) throws SQLException {
+        if (ext instanceof ExtendedCommand.RestoreCommand && conn.isReadOnly()) {
+            throw DB.newSQLException(SQLITE_READONLY, "Cannot restore into a read-only connection");
+        }
     }
 
     /** @see java.sql.Statement#execute(java.lang.String, int) */
@@ -131,8 +142,13 @@ public abstract class JDBC3Statement extends CoreStatement {
                     SQLExtension ext = ExtendedCommand.parse(sql);
                     if (ext != null) {
                         // execute extended command
+                        checkExtendedCommandAllowed(ext);
                         ext.execute(db);
                     } else {
+                        if (this.conn instanceof JDBC3Connection) {
+                            ((JDBC3Connection) this.conn).tryEnforceTransactionMode();
+                        }
+
                         try {
                             synchronized (db) {
                                 changes = db.total_changes();
@@ -235,6 +251,10 @@ public abstract class JDBC3Statement extends CoreStatement {
         // TODO: optimize
         internalClose();
         if (batch == null || batchPos == 0) return new long[] {};
+
+        if (this.conn instanceof JDBC3Connection) {
+            ((JDBC3Connection) this.conn).tryEnforceTransactionMode();
+        }
 
         long[] changes = new long[batchPos];
         int[] changes__broken = new int[batchPos];
