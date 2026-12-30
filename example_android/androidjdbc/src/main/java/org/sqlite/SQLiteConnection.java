@@ -1,14 +1,14 @@
 package org.sqlite;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.MalformedURLException;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLConnection;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
@@ -332,11 +332,28 @@ public abstract class SQLiteConnection implements Connection {
             //            }
         }
 
+        // The temp folder is usually shared with other users, so create the copy readable and
+        // writable by the current user only before any data is written to it
+        if (!dbFile.createNewFile()) {
+            throw new IOException("failed to create DB file: " + dbFile.getAbsolutePath());
+        }
+        dbFile.setReadable(false, false);
+        dbFile.setReadable(true, true);
+        dbFile.setWritable(false, false);
+        dbFile.setWritable(true, true);
+
         URLConnection conn = resourceAddr.openConnection();
         // Disable caches to avoid keeping unnecessary file references after the single-use copy
         conn.setUseCaches(false);
-        try (InputStream reader = conn.getInputStream()) {
-            Files.copy(reader, dbFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        try (InputStream reader = conn.getInputStream();
+                OutputStream writer = new FileOutputStream(dbFile)) {
+            // Write into the file created above. Files.copy() with REPLACE_EXISTING would
+            // create the file again with default permissions
+            byte[] buffer = new byte[8192];
+            int bytesRead;
+            while ((bytesRead = reader.read(buffer)) != -1) {
+                writer.write(buffer, 0, bytesRead);
+            }
             return dbFile;
         }
     }
